@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1e1b4b">
+    <title>Gym Tracker</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding-bottom: 90px;
+        }
+        header {
+            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            color: white;
+            padding: 20px 16px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        .week-selector {
+            display: flex;
+            align-items: center;
+            background: rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 4px 10px;
+            gap: 10px;
+        }
+        .week-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 2px 6px;
+        }
+        .week-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab {
+            background: rgba(255,255,255,0.12);
+            color: rgba(255,255,255,0.85);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab.active {
+            background: white;
+            color: #1e1b4b;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        .container {
+            padding: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            border: 1px solid var(--border);
+        }
+        .ex-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .ex-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .ex-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .prev-badge {
+            background: #eef2ff;
+            color: var(--primary-dark);
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 8px;
+            text-align: right;
+            max-width: 48%;
+        }
+        .sets-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .set-row {
+            display: grid;
+            grid-template-columns: 55px 1fr 1fr 36px;
+            gap: 8px;
+            align-items: center;
+        }
+        .set-num {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 10px 28px 10px 10px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+            background: #f8fafc;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+        }
+        .input-unit {
+            position: absolute;
+            right: 8px;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            pointer-events: none;
+        }
+        .check-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border);
+            background: white;
+            color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.15s;
+        }
+        .check-btn.done {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+        .ex-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border);
+        }
+        .ex-actions-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .btn-small {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 4px 2px;
+        }
+        .btn-delete {
+            color: var(--danger);
+        }
+        .add-ex-btn {
+            width: 100%;
+            padding: 14px;
+            background: white;
+            border: 2px dashed #cbd5e1;
+            border-radius: 16px;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+            z-index: 100;
+        }
+        .nav-item {
+            background: none;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .nav-item.active {
+            color: var(--primary);
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 200;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .modal-overlay.open {
+            display: flex;
+        }
+        .modal {
+            background: white;
+            width: 100%;
+            max-width: 600px;
+            border-radius: 24px 24px 0 0;
+            padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+            animation: slideUp 0.22s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .modal h2 {
+            font-size: 1.15rem;
+            margin-bottom: 12px;
+        }
+        .modal p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .btn-success {
+            width: 100%;
+            padding: 14px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .btn-danger {
+            width: 100%;
+            padding: 14px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .btn-secondary {
+            width: 100%;
+            padding: 12px;
+            background: #f1f5f9;
+            color: var(--text);
+            border: none;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 300;
+            white-space: nowrap;
+        }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-top">
+        <h1>💪 Gym Tracker</h1>
+        <div class="week-selector">
+            <button class="week-btn" onclick="changeWeek(-1)">‹</button>
+            <span class="week-label" id="weekLabel">Settimana 1</span>
+            <button class="week-btn" onclick="changeWeek(1)">›</button>
+        </div>
+    </div>
+    <div class="tabs" id="dayTabs"></div>
+</header>
+
+<div class="container" id="mainView"></div>
+
+<div class="bottom-nav">
+    <button class="nav-item active" id="navWorkout" onclick="switchView('workout')">
+        <span>🏋️‍♀️</span>
+        <span>Scheda</span>
+    </button>
+    <button class="nav-item" id="navManage" onclick="switchView('manage')">
+        <span>⚙️</span>
+        <span>Gestisci / Backup</span>
+    </button>
+</div>
+
+<!-- Modal Aggiungi / Modifica Esercizio -->
+<div class="modal-overlay" id="exModal">
+    <div class="modal">
+        <h2 id="exModalTitle">Nuovo Esercizio</h2>
+        <div class="form-group">
+            <label>Nome Esercizio</label>
+            <input type="text" id="exNameInput" placeholder="es. Hip Thrust, Squat, Lat Machine...">
+        </div>
+        <div class="form-group">
+            <label>Serie x Ripetizioni target</label>
+            <input type="text" id="exTargetInput" placeholder="es. 4 x 10-12" value="3 x 10">
+        </div>
+        <div class="form-group">
+            <label>Numero di Serie</label>
+            <select id="exSetsInput">
+                <option value="1">1 Serie</option>
+                <option value="2">2 Serie</option>
+                <option value="3" selected>3 Serie</option>
+                <option value="4">4 Serie</option>
+                <option value="5">5 Serie</option>
+                <option value="6">6 Serie</option>
+            </select>
+        </div>
+        <button class="btn-primary" onclick="saveExerciseForm()">Salva Esercizio</button>
+        <button class="btn-secondary" onclick="closeModal('exModal')">Annulla</button>
+    </div>
+</div>
+
+<!-- Modal Conferma Interno -->
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+        <h2 id="confirmTitle">Conferma</h2>
+        <p id="confirmMessage">Sei sicuro?</p>
+        <button class="btn-danger" id="confirmOkBtn">Conferma</button>
+        <button class="btn-secondary" onclick="closeModal('confirmModal')">Annulla</button>
+    </div>
+</div>
+
+<!-- Modal Giorno -->
+<div class="modal-overlay" id="dayModal">
+    <div class="modal">
+        <h2 id="dayModalTitle">Giorno di Allenamento</h2>
+        <div class="form-group">
+            <label>Nome Giornata</label>
+            <input type="text" id="dayNameInput" placeholder="es. Giorno A - Glutei & Gambe">
+        </div>
+        <button class="btn-primary" onclick="saveDayForm()">Salva</button>
+        <button class="btn-secondary" onclick="closeModal('dayModal')">Annulla</button>
+    </div>
+</div>
+
+<!-- Modal Esporta / Importa Testo -->
+<div class="modal-overlay" id="textTransferModal">
+    <div class="modal">
+        <h2 id="transferTitle">Trasferisci Scheda</h2>
+        <p id="transferDesc">Copia questo codice e invialo su WhatsApp.</p>
+        <div class="form-group">
+            <textarea id="transferTextarea" rows="5" placeholder="Incolla qui il codice della scheda..."></textarea>
+        </div>
+        <button class="btn-primary" id="transferActionBtn" onclick="executeTransferAction()">Copia Codice</button>
+        <button class="btn-secondary" onclick="closeModal('textTransferModal')">Chiudi</button>
+    </div>
+</div>
+
+<div class="toast" id="toast">Salvato!</div>
+
+<script>
+    const DEFAULT_DATA = {
+        currentWeek: 1,
+        activeDay: 0,
+        days: [
+            {
+                name: "Giorno A - Glutei & Gambe",
+                exercises: [
+                    { id: "ex1", name: "Hip Thrust Bilanciere", target: "4 x 8-10", sets: 4 },
+                    { id: "ex2", name: "Squat al Multipower / Libero", target: "3 x 10", sets: 3 },
+                    { id: "ex3", name: "Stacchi Rumeni (RDL)", target: "3 x 10-12", sets: 3 },
+                    { id: "ex4", name: "Leg Curl Seduto", target: "3 x 12", sets: 3 },
+                    { id: "ex5", name: "Abductor Machine", target: "3 x 15", sets: 3 }
+                ]
+            },
+            {
+                name: "Giorno B - Upper Body",
+                exercises: [
+                    { id: "ex6", name: "Lat Machine Avanti", target: "3 x 10-12", sets: 3 },
+                    { id: "ex7", name: "Spinte Manubri Panca 30°", target: "3 x 10", sets: 3 },
+                    { id: "ex8", name: "Pulley Basso", target: "3 x 12", sets: 3 },
+                    { id: "ex9", name: "Alzate Laterali Manubri", target: "3 x 12-15", sets: 3 },
+                    { id: "ex10", name: "Pushdown Cavi Tricipiti", target: "3 x 12", sets: 3 }
+                ]
+            },
+            {
+                name: "Giorno C - Full / Focus Glutei",
+                exercises: [
+                    { id: "ex11", name: "Affondi Bulgari", target: "3 x 10 per gamba", sets: 3 },
+                    { id: "ex12", name: "Leg Press 45°", target: "3 x 12", sets: 3 },
+                    { id: "ex13", name: "Slanci Glutei ai Cavi", target: "3 x 15", sets: 3 },
+                    { id: "ex14", name: "Shoulder Press Manubri", target: "3 x 10", sets: 3 },
+                    { id: "ex15", name: "Plank / Crunch Cavo", target: "3 x 40s / 15", sets: 3 }
+                ]
+            }
+        ],
+        logs: {}
+    };
+
+    let appData = null;
+    try {
+        const saved = localStorage.getItem('gymTrackerData_v1');
+        appData = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_DATA));
+    } catch (e) {
+        appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    let currentView = 'workout';
+    let editingExId = null;
+    let editingDayIdx = null;
+    let confirmCallback = null;
+    let transferMode = 'export';
+
+    function saveData(silent = true) {
+        try {
+            localStorage.setItem('gymTrackerData_v1', JSON.stringify(appData));
+        } catch (e) {}
+        if (!silent) showToast("Salvato ✓");
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function openModal(id) {
+        document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+    }
+
+    function askConfirm(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onConfirm;
+        openModal('confirmModal');
+    }
+
+    document.getElementById('confirmOkBtn').onclick = function() {
+        closeModal('confirmModal');
+        if (confirmCallback) {
+            confirmCallback();
+            confirmCallback = null;
+        }
+    };
+
+    function changeWeek(delta) {
+        const next = appData.currentWeek + delta;
+        if (next < 1) return;
+        appData.currentWeek = next;
+        saveData();
+        render();
+    }
+
+    function selectDay(idx) {
+        appData.activeDay = idx;
+        saveData();
+        render();
+    }
+
+    function switchView(view) {
+        currentView = view;
+        document.getElementById('navWorkout').classList.toggle('active', view === 'workout');
+        document.getElementById('navManage').classList.toggle('active', view === 'manage');
+        render();
+    }
+
+    function getLog(week, exId, numSets) {
+        const key = `w${week}_${exId}`;
+        if (!appData.logs[key]) {
+            appData.logs[key] = Array.from({ length: numSets }, () => ({ kg: "", reps: "", done: false }));
+        }
+        while (appData.logs[key].length < numSets) {
+            appData.logs[key].push({ kg: "", reps: "", done: false });
+        }
+        return appData.logs[key].slice(0, numSets);
+    }
+
+    function getPreviousBest(week, exId) {
+        for (let w = week - 1; w >= 1; w--) {
+            const prevLog = appData.logs[`w${w}_${exId}`];
+            if (prevLog) {
+                const valid = prevLog.filter(s => s.kg !== "" || s.reps !== "");
+                if (valid.length > 0) {
+                    const summary = valid.map(s => `${s.kg || '?'}kg×${s.reps || '?'}`).join(', ');
+                    return `Sett. ${w}: ${summary}`;
+                }
+            }
+        }
+        return "Nessun dato prec.";
+    }
+
+    function updateSet(exId, setIdx, field, value) {
+        const day = appData.days[appData.activeDay];
+        const ex = day.exercises.find(e => e.id === exId);
+        const key = `w${appData.currentWeek}_${exId}`;
+        getLog(appData.currentWeek, exId, ex.sets);
+        appData.logs[key][setIdx][field] = value;
+        saveData();
+    }
+
+    function toggleSetDone(exId, setIdx) {
+        const day = appData.days[appData.activeDay];
+        const ex = day.exercises.find(e => e.id === exId);
+        const key = `w${appData.currentWeek}_${exId}`;
+        getLog(appData.currentWeek, exId, ex.sets);
+        appData.logs[key][setIdx].done = !appData.logs[key][setIdx].done;
+        saveData();
+        render();
+    }
+
+    function copyFromLastWeek(exId) {
+        if (appData.currentWeek <= 1) {
+            showToast("Sei già alla Settimana 1");
+            return;
+        }
+        const prevKey = `w${appData.currentWeek - 1}_${exId}`;
+        const prevLog = appData.logs[prevKey];
+        if (!prevLog) {
+            showToast("Nessun peso nella settimana scorsa");
+            return;
+        }
+        const currKey = `w${appData.currentWeek}_${exId}`;
+        appData.logs[currKey] = prevLog.map(s => ({ kg: s.kg, reps: s.reps, done: false }));
+        saveData();
+        render();
+        showToast("Pesi copiati! Aumenta di 1-2 kg 💪");
+    }
+
+    function openAddExerciseModal() {
+        editingExId = null;
+        document.getElementById('exModalTitle').textContent = "Nuovo Esercizio";
+        document.getElementById('exNameInput').value = "";
+        document.getElementById('exTargetInput').value = "3 x 10";
+        document.getElementById('exSetsInput').value = "3";
+        openModal('exModal');
+    }
+
+    function openEditExerciseModal(exId) {
+        const day = appData.days[appData.activeDay];
+        const ex = day.exercises.find(e => e.id === exId);
+        if (!ex) return;
+        editingExId = exId;
+        document.getElementById('exModalTitle').textContent = "Modifica Esercizio";
+        document.getElementById('exNameInput').value = ex.name;
+        document.getElementById('exTargetInput').value = ex.target;
+        document.getElementById('exSetsInput').value = String(ex.sets);
+        openModal('exModal');
+    }
+
+    function saveExerciseForm() {
+        const name = document.getElementById('exNameInput').value.trim();
+        const target = document.getElementById('exTargetInput').value.trim() || "3 x 10";
+        const sets = parseInt(document.getElementById('exSetsInput').value);
+        if (!name) {
+            showToast("Inserisci il nome dell'esercizio");
+            return;
+        }
+
+        const day = appData.days[appData.activeDay];
+        if (editingExId) {
+            const ex = day.exercises.find(e => e.id === editingExId);
+            if (ex) {
+                ex.name = name;
+                ex.target = target;
+                ex.sets = sets;
+            }
+        } else {
+            day.exercises.push({
+                id: 'ex_' + Date.now(),
+                name,
+                target,
+                sets
+            });
+        }
+
+        closeModal('exModal');
+        saveData(false);
+        render();
+    }
+
+    function moveExercise(exId, direction) {
+        const list = appData.days[appData.activeDay].exercises;
+        const idx = list.findIndex(e => e.id === exId);
+        const newIdx = idx + direction;
+        if (idx < 0 || newIdx < 0 || newIdx >= list.length) return;
+        const temp = list[idx];
+        list[idx] = list[newIdx];
+        list[newIdx] = temp;
+        saveData();
+        render();
+    }
+
+    function deleteExercise(exId) {
+        const day = appData.days[appData.activeDay];
+        const ex = day.exercises.find(e => e.id === exId);
+        askConfirm(
+            "Elimina Esercizio",
+            `Vuoi eliminare "${ex ? ex.name : 'questo esercizio'}" dalla scheda?`,
+            () => {
+                day.exercises = day.exercises.filter(e => e.id !== exId);
+                saveData(false);
+                render();
+            }
+        );
+    }
+
+    function openRenameDayModal(idx) {
+        editingDayIdx = idx;
+        document.getElementById('dayModalTitle').textContent = "Rinomina Giorno";
+        document.getElementById('dayNameInput').value = appData.days[idx].name;
+        openModal('dayModal');
+    }
+
+    function openAddDayModal() {
+        editingDayIdx = null;
+        document.getElementById('dayModalTitle').textContent = "Nuovo Giorno";
+        document.getElementById('dayNameInput').value = "";
+        openModal('dayModal');
+    }
+
+    function saveDayForm() {
+        const name = document.getElementById('dayNameInput').value.trim();
+        if (!name) {
+            showToast("Inserisci un nome");
+            return;
+        }
+        if (editingDayIdx !== null) {
+            appData.days[editingDayIdx].name = name;
+        } else {
+            appData.days.push({ name, exercises: [] });
+            appData.activeDay = appData.days.length - 1;
+        }
+        closeModal('dayModal');
+        saveData(false);
+        render();
+    }
+
+    function deleteDay(idx) {
+        if (appData.days.length <= 1) {
+            showToast("Deve rimanere almeno un giorno");
+            return;
+        }
+        askConfirm(
+            "Elimina Giorno",
+            `Vuoi eliminare "${appData.days[idx].name}" e tutti i suoi esercizi?`,
+            () => {
+                appData.days.splice(idx, 1);
+                if (appData.activeDay >= appData.days.length) {
+                    appData.activeDay = appData.days.length - 1;
+                }
+                saveData(false);
+                render();
+            }
+        );
+    }
+
+    function openTextExport() {
+        transferMode = 'export';
+        document.getElementById('transferTitle').textContent = "Copia Scheda / Backup";
+        document.getElementById('transferDesc').textContent = "Tocca il pulsante verde qui sotto per copiare tutto il codice, poi incollalo su WhatsApp alla tua ragazza.";
+        const ta = document.getElementById('transferTextarea');
+        ta.value = JSON.stringify(appData);
+        ta.readOnly = true;
+        const btn = document.getElementById('transferActionBtn');
+        btn.textContent = "📋 Copia Codice negli Appunti";
+        btn.className = "btn-success";
+        openModal('textTransferModal');
+    }
+
+    function openTextImport() {
+        transferMode = 'import';
+        document.getElementById('transferTitle').textContent = "Incolla Scheda / Backup";
+        document.getElementById('transferDesc').textContent = "Incolla nel riquadro qui sotto il codice ricevuto su WhatsApp e tocca Carica.";
+        const ta = document.getElementById('transferTextarea');
+        ta.value = "";
+        ta.readOnly = false;
+        const btn = document.getElementById('transferActionBtn');
+        btn.textContent = "✅ Carica Scheda";
+        btn.className = "btn-primary";
+        openModal('textTransferModal');
+    }
+
+    function executeTransferAction() {
+        const ta = document.getElementById('transferTextarea');
+        if (transferMode === 'export') {
+            ta.select();
+            ta.setSelectionRange(0, 999999);
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(ta.value);
+                } else {
+                    document.execCommand('copy');
+                }
+                showToast("Codice copiato! Incollalo su WhatsApp ✓");
+            } catch (e) {
+                document.execCommand('copy');
+                showToast("Codice selezionato e copiato ✓");
+            }
+        } else {
+            const raw = ta.value.trim();
+            if (!raw) {
+                showToast("Incolla prima il codice");
+                return;
+            }
+            try {
+                const imported = JSON.parse(raw);
+                if (imported.days && imported.logs) {
+                    appData = imported;
+                    saveData(false);
+                    closeModal('textTransferModal');
+                    switchView('workout');
+                    showToast("Scheda caricata con successo! 💪");
+                } else {
+                    showToast("Codice non valido");
+                }
+            } catch (e) {
+                showToast("Errore nel formato del codice");
+            }
+        }
+    }
+
+    function resetAllData() {
+        askConfirm(
+            "Reset Completo Scheda",
+            "Vuoi cancellare tutti i pesi inseriti e ripristinare la scheda di partenza?",
+            () => {
+                try { localStorage.removeItem('gymTrackerData_v1'); } catch (e) {}
+                appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                saveData();
+                render();
+                showToast("Scheda ripristinata ✓");
+            }
+        );
+    }
+
+    function render() {
+        document.getElementById('weekLabel').textContent = `Settimana ${appData.currentWeek}`;
+
+        const tabsContainer = document.getElementById('dayTabs');
+        tabsContainer.innerHTML = appData.days.map((d, idx) => `
+            <button class="tab ${idx === appData.activeDay && currentView === 'workout' ? 'active' : ''}" 
+                    onclick="selectDay(${idx}); if(currentView!=='workout') switchView('workout');">
+                ${d.name}
+            </button>
+        `).join('');
+
+        const main = document.getElementById('mainView');
+
+        if (currentView === 'workout') {
+            const day = appData.days[appData.activeDay];
+            if (!day) return;
+
+            let html = day.exercises.map((ex, idx) => {
+                const log = getLog(appData.currentWeek, ex.id, ex.sets);
+                const prevText = getPreviousBest(appData.currentWeek, ex.id);
+
+                const setsHtml = log.map((s, sIdx) => `
+                    <div class="set-row">
+                        <span class="set-num">Serie ${sIdx + 1}</span>
+                        <div class="input-group">
+                            <input type="number" inputmode="decimal" step="0.5" placeholder="-" 
+                                   value="${s.kg}" oninput="updateSet('${ex.id}', ${sIdx}, 'kg', this.value)">
+                            <span class="input-unit">kg</span>
+                        </div>
+                        <div class="input-group">
+                            <input type="number" inputmode="numeric" placeholder="-" 
+                                   value="${s.reps}" oninput="updateSet('${ex.id}', ${sIdx}, 'reps', this.value)">
+                            <span class="input-unit">rep</span>
+                        </div>
+                        <button class="check-btn ${s.done ? 'done' : ''}" onclick="toggleSetDone('${ex.id}', ${sIdx})">✓</button>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="card">
+                        <div class="ex-header">
+                            <div>
+                                <div class="ex-title">${ex.name}</div>
+                                <div class="ex-meta">Target: ${ex.target} (${ex.sets} serie)</div>
+                            </div>
+                            <div class="prev-badge">${prevText}</div>
+                        </div>
+                        <div class="sets-grid">${setsHtml}</div>
+                        <div class="ex-actions">
+                            <button class="btn-small" onclick="copyFromLastWeek('${ex.id}')">📋 Copia sett. scorsa</button>
+                            <div class="ex-actions-right">
+                                ${idx > 0 ? `<button class="btn-small" onclick="moveExercise('${ex.id}', -1)">↑</button>` : ''}
+                                ${idx < day.exercises.length - 1 ? `<button class="btn-small" onclick="moveExercise('${ex.id}', 1)">↓</button>` : ''}
+                                <button class="btn-small" onclick="openEditExerciseModal('${ex.id}')">✏️ Modifica</button>
+                                <button class="btn-small btn-delete" onclick="deleteExercise('${ex.id}')">Elimina</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            html += `<button class="add-ex-btn" onclick="openAddExerciseModal()">+ Aggiungi Esercizio a ${day.name}</button>`;
+            main.innerHTML = html;
+        } else {
+            main.innerHTML = `
+                <div class="card">
+                    <h2 style="font-size:1.1rem; margin-bottom:10px;">📅 Giorni di Allenamento</h2>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Gestisci le giornate della scheda.</p>
+                    ${appData.days.map((d, idx) => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); gap:8px;">
+                            <span style="font-weight:600; font-size:0.9rem;">${d.name} (${d.exercises.length} es.)</span>
+                            <div style="display:flex; gap:10px; shrink:0;">
+                                <button class="btn-small" onclick="openRenameDayModal(${idx})">Rinomina</button>
+                                ${appData.days.length > 1 ? `<button class="btn-small btn-delete" onclick="deleteDay(${idx})">Elimina</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                    <button class="btn-secondary" onclick="openAddDayModal()">+ Aggiungi Giorno</button>
+                </div>
+
+                <div class="card">
+                    <h2 style="font-size:1.1rem; margin-bottom:8px;">📲 Passa Scheda o Fai Backup</h2>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+                        I dati si salvano automaticamente sul telefono. Per passare la scheda alla tua ragazza o fare un backup su WhatsApp, usa il codice testo:
+                    </p>
+                    <button class="btn-primary" onclick="openTextExport()">📋 Copia Codice Scheda (per WhatsApp)</button>
+                    <button class="btn-secondary" onclick="openTextImport()">📥 Incolla Codice Scheda Ricevuto</button>
+                </div>
+
+                <div class="card">
+                    <button class="btn-secondary" style="color:var(--danger);" onclick="resetAllData()">⚠️ Reset Completo Scheda</button>
+                </div>
+            `;
+        }
+    }
+
+    render();
+</script>
+</body>
+</html>
